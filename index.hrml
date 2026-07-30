@@ -62,17 +62,17 @@
   main{padding:14px 14px 20px;}
   .view{display:none;}
   .view.active{display:block;}
-
+ 
   .card{
     background:var(--card); border-radius:14px; padding:16px; margin-bottom:14px;
     box-shadow:var(--shadow); border:1px solid var(--border);
   }
   .card h2{font-size:15px; margin:0 0 12px; color:var(--sub); font-weight:600;}
-
+ 
   .empty{
     text-align:center; color:var(--sub); padding:40px 10px; font-size:14px;
   }
-
+ 
   .record-item{
     display:flex; align-items:center; gap:12px; padding:14px 4px;
     border-bottom:1px solid var(--border);
@@ -99,14 +99,14 @@
     border:none; background:none; font-size:18px; padding:8px; cursor:pointer; color:var(--sub); border-radius:8px;
   }
   .icon-btn:active{background:var(--bg);}
-
+ 
   .fab{
     position:fixed; right:20px; bottom:24px; width:58px; height:58px; border-radius:50%;
     background:var(--accent); color:#fff; border:none; font-size:28px; box-shadow:0 4px 14px rgba(0,0,0,0.25);
     cursor:pointer; z-index:25; display:flex; align-items:center; justify-content:center; line-height:0;
   }
   .fab:active{background:var(--accent-dark);}
-
+ 
   .sheet-overlay{
     position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:40; display:none;
   }
@@ -139,7 +139,7 @@
   .btn-primary{background:var(--accent); color:#fff;}
   .btn-primary:active{background:var(--accent-dark);}
   .btn-secondary{background:var(--bg); color:var(--text); border:1px solid var(--border);}
-
+ 
   .confirm-overlay{
     position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:50; display:none;
     align-items:center; justify-content:center; padding:24px;
@@ -149,7 +149,7 @@
   .confirm-box p{font-size:15px; margin:0 0 18px;}
   .confirm-buttons{display:flex; gap:10px;}
   .btn-danger{background:var(--danger); color:#fff;}
-
+ 
   .period-selectors{display:flex; gap:10px; margin-bottom:14px;}
   .period-selectors select{
     flex:1; padding:12px; border-radius:10px; border:1px solid var(--border); background:var(--bg);
@@ -169,17 +169,17 @@
 </style>
 </head>
 <body>
-
+ 
 <header>
   <h1>🏃 運動履歴</h1>
   <button class="theme-btn" id="themeToggle">🌙</button>
 </header>
-
+ 
 <div class="tabs">
   <button class="tab-btn active" data-view="record">記録</button>
   <button class="tab-btn" data-view="dashboard">ダッシュボード</button>
 </div>
-
+ 
 <main>
   <!-- 記録タブ -->
   <div class="view active" id="view-record">
@@ -188,7 +188,7 @@
       <div id="recordList"></div>
     </div>
   </div>
-
+ 
   <!-- ダッシュボードタブ -->
   <div class="view" id="view-dashboard">
     <div class="card">
@@ -198,13 +198,13 @@
         <select id="monthSelect"></select>
       </div>
     </div>
-
+ 
     <div class="card">
       <h2>月間合計（種目別）</h2>
       <table class="summary-table" id="monthTable"></table>
       <div class="chart-wrap"><canvas id="monthChart"></canvas></div>
     </div>
-
+ 
     <div class="card">
       <h2>年間合計（種目別）</h2>
       <table class="summary-table" id="yearTable"></table>
@@ -212,21 +212,21 @@
     </div>
   </div>
 </main>
-
+ 
 <button class="fab" id="addBtn">＋</button>
-
+ 
 <!-- 入力シート -->
 <div class="sheet-overlay" id="sheetOverlay"></div>
 <div class="sheet" id="sheet">
   <div class="sheet-handle"></div>
   <h3 id="sheetTitle">運動記録を追加</h3>
   <input type="hidden" id="editId">
-
+ 
   <div class="form-group">
     <label>日付</label>
     <input type="date" id="inputDate">
   </div>
-
+ 
   <div class="form-group">
     <label>運動内容</label>
     <div class="chip-group" id="typeChips">
@@ -238,7 +238,7 @@
       <div class="chip" data-value="その他">その他</div>
     </div>
   </div>
-
+ 
   <div class="form-group">
     <label>運動時間</label>
     <div class="chip-group" id="durationChips">
@@ -252,18 +252,18 @@
       <div class="chip" data-value="240">240分</div>
     </div>
   </div>
-
+ 
   <div class="form-group">
     <label>メモ</label>
     <textarea id="inputMemo" placeholder="任意"></textarea>
   </div>
-
+ 
   <div class="sheet-buttons">
     <button class="btn btn-secondary" id="cancelBtn">キャンセル</button>
     <button class="btn btn-primary" id="saveBtn">保存</button>
   </div>
 </div>
-
+ 
 <!-- 削除確認 -->
 <div class="confirm-overlay" id="confirmOverlay">
   <div class="confirm-box">
@@ -274,7 +274,7 @@
     </div>
   </div>
 </div>
-
+ 
 <script>
 const STORAGE_KEY = 'exerciseRecords';
 const TYPE_INFO = {
@@ -286,13 +286,13 @@ const TYPE_INFO = {
   'その他': {icon:'🏃', cls:'other'}
 };
 const TYPE_ORDER = ['ウォーキング','屋外自転車','屋内自転車','筋トレ','テニス','その他'];
-
+ 
 let records = [];
 let editingId = null;
 let deleteTargetId = null;
 let monthChartInstance = null;
 let yearChartInstance = null;
-
+ 
 function loadRecords(){
   try{
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -302,20 +302,20 @@ function loadRecords(){
 function saveRecords(){
   localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
 }
-
+ 
 function todayStr(){
   const d = new Date();
   const tz = d.getTimezoneOffset() * 60000;
   return new Date(d - tz).toISOString().slice(0,10);
 }
-
+ 
 function formatDateJP(dateStr){
   const [y,m,d] = dateStr.split('-');
   const dt = new Date(dateStr);
   const week = ['日','月','火','水','木','金','土'][dt.getDay()];
   return `${parseInt(m)}/${parseInt(d)}(${week})`;
 }
-
+ 
 /* ---------- タブ切り替え ---------- */
 document.querySelectorAll('.tab-btn').forEach(btn=>{
   btn.addEventListener('click', ()=>{
@@ -326,7 +326,7 @@ document.querySelectorAll('.tab-btn').forEach(btn=>{
     if(btn.dataset.view === 'dashboard') renderDashboard();
   });
 });
-
+ 
 /* ---------- テーマ ---------- */
 const themeToggle = document.getElementById('themeToggle');
 function applyTheme(theme){
@@ -339,7 +339,7 @@ themeToggle.addEventListener('click', ()=>{
   const cur = document.documentElement.getAttribute('data-theme');
   applyTheme(cur === 'dark' ? 'light' : 'dark');
 });
-
+ 
 /* ---------- 記録一覧描画 ---------- */
 function renderRecordList(){
   const container = document.getElementById('recordList');
@@ -374,14 +374,14 @@ function escapeHtml(str){
   div.textContent = str;
   return div.innerHTML;
 }
-
+ 
 /* ---------- 入力シート ---------- */
 const sheetOverlay = document.getElementById('sheetOverlay');
 const sheet = document.getElementById('sheet');
 const addBtn = document.getElementById('addBtn');
 const cancelBtn = document.getElementById('cancelBtn');
 const saveBtn = document.getElementById('saveBtn');
-
+ 
 function openSheet(){
   sheetOverlay.classList.add('show');
   sheet.classList.add('show');
@@ -398,14 +398,14 @@ function resetForm(){
   document.querySelectorAll('#typeChips .chip').forEach(c=>c.classList.remove('selected'));
   document.querySelectorAll('#durationChips .chip').forEach(c=>c.classList.remove('selected'));
 }
-
+ 
 addBtn.addEventListener('click', ()=>{
   resetForm();
   openSheet();
 });
 cancelBtn.addEventListener('click', closeSheet);
 sheetOverlay.addEventListener('click', closeSheet);
-
+ 
 document.querySelectorAll('#typeChips .chip').forEach(chip=>{
   chip.addEventListener('click', ()=>{
     document.querySelectorAll('#typeChips .chip').forEach(c=>c.classList.remove('selected'));
@@ -418,7 +418,7 @@ document.querySelectorAll('#durationChips .chip').forEach(chip=>{
     chip.classList.add('selected');
   });
 });
-
+ 
 function openEdit(id){
   const r = records.find(x=>x.id === id);
   if(!r) return;
@@ -434,20 +434,20 @@ function openEdit(id){
   });
   openSheet();
 }
-
+ 
 saveBtn.addEventListener('click', ()=>{
   const date = document.getElementById('inputDate').value;
   const typeChip = document.querySelector('#typeChips .chip.selected');
   const durationChip = document.querySelector('#durationChips .chip.selected');
   const memo = document.getElementById('inputMemo').value.trim();
-
+ 
   if(!date){ alert('日付を選択してください'); return; }
   if(!typeChip){ alert('運動内容を選択してください'); return; }
   if(!durationChip){ alert('運動時間を選択してください'); return; }
-
+ 
   const type = typeChip.dataset.value;
   const duration = parseInt(durationChip.dataset.value, 10);
-
+ 
   if(editingId){
     const r = records.find(x=>x.id === editingId);
     r.date = date; r.type = type; r.duration = duration; r.memo = memo;
@@ -458,7 +458,7 @@ saveBtn.addEventListener('click', ()=>{
   renderRecordList();
   closeSheet();
 });
-
+ 
 /* ---------- 削除確認 ---------- */
 const confirmOverlay = document.getElementById('confirmOverlay');
 function openDeleteConfirm(id){
@@ -477,28 +477,28 @@ document.getElementById('confirmDelete').addEventListener('click', ()=>{
   confirmOverlay.classList.remove('show');
   deleteTargetId = null;
 });
-
+ 
 /* ---------- ダッシュボード ---------- */
 function populatePeriodSelectors(){
   const yearSelect = document.getElementById('yearSelect');
   const monthSelect = document.getElementById('monthSelect');
-
+ 
   const years = new Set(records.map(r=> r.date.slice(0,4)));
   const thisYear = new Date().getFullYear();
   years.add(String(thisYear));
   const sortedYears = [...years].sort((a,b)=> b - a);
-
+ 
   const prevYear = yearSelect.value;
   yearSelect.innerHTML = sortedYears.map(y=>`<option value="${y}">${y}年</option>`).join('');
   yearSelect.value = prevYear && sortedYears.includes(prevYear) ? prevYear : String(thisYear);
-
+ 
   if(monthSelect.options.length === 0){
     monthSelect.innerHTML = Array.from({length:12}, (_,i)=> i+1)
       .map(m=>`<option value="${m}">${m}月</option>`).join('');
     monthSelect.value = String(new Date().getMonth()+1);
   }
 }
-
+ 
 function computeTotals(filterFn){
   const totals = {};
   const dateSets = {};
@@ -514,7 +514,7 @@ function computeTotals(filterFn){
   TYPE_ORDER.forEach(t=> days[t] = dateSets[t].size);
   return { totals, days, totalDays: allDates.size };
 }
-
+ 
 function renderTable(tableEl, data){
   const { totals, days, totalDays } = data;
   const rows = TYPE_ORDER.map(t=>{
@@ -530,7 +530,7 @@ function renderTable(tableEl, data){
   const total = Object.values(totals).reduce((a,b)=>a+b,0);
   tableEl.innerHTML = rows + `<tr class="total-row"><td>合計</td><td class="val-cell">${totalDays}日</td><td class="val-cell">${total}分</td></tr>`;
 }
-
+ 
 function renderChart(canvasId, totals, existingInstance){
   const ctx = document.getElementById(canvasId).getContext('2d');
   const colors = TYPE_ORDER.map(t=>{
@@ -559,25 +559,25 @@ function renderChart(canvasId, totals, existingInstance){
     }
   });
 }
-
+ 
 function renderDashboard(){
   populatePeriodSelectors();
   const year = document.getElementById('yearSelect').value;
   const month = document.getElementById('monthSelect').value.padStart(2,'0');
-
+ 
   const monthData = computeTotals(r => r.date.slice(0,4) === year && r.date.slice(5,7) === month);
   const yearData = computeTotals(r => r.date.slice(0,4) === year);
-
+ 
   renderTable(document.getElementById('monthTable'), monthData);
   renderTable(document.getElementById('yearTable'), yearData);
-
+ 
   monthChartInstance = renderChart('monthChart', monthData.totals, monthChartInstance);
   yearChartInstance = renderChart('yearChart', yearData.totals, yearChartInstance);
 }
-
+ 
 document.getElementById('yearSelect').addEventListener('change', renderDashboard);
 document.getElementById('monthSelect').addEventListener('change', renderDashboard);
-
+ 
 /* ---------- 初期化 ---------- */
 loadRecords();
 renderRecordList();
