@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>運動履歴</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#f5f6f8;
+    --card:#ffffff;
+    --text:#1c1e21;
+    --sub:#6b7280;
+    --border:#e5e7eb;
+    --accent:#2f7d63;
+    --accent-dark:#245f4c;
+    --danger:#d64545;
+    --walk:#4c9aff;
+    --outbike:#ff9f43;
+    --inbike:#a55eea;
+    --muscle:#ef5777;
+    --tennis:#2ecc71;
+    --other:#8395a7;
+    --shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  [data-theme="dark"]{
+    --bg:#14161a;
+    --card:#1e2126;
+    --text:#eef0f2;
+    --sub:#9aa1ab;
+    --border:#2c3036;
+    --accent:#3fae8b;
+    --accent-dark:#2f8a6e;
+    --danger:#e26a6a;
+    --shadow: 0 2px 10px rgba(0,0,0,0.4);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;
+    background:var(--bg); color:var(--text); padding-bottom:90px;
+    font-size:16px;
+  }
+  header{
+    position:sticky; top:0; z-index:20; background:var(--card);
+    border-bottom:1px solid var(--border); padding:14px 16px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  header h1{font-size:18px; margin:0; font-weight:700;}
+  .theme-btn{
+    border:none; background:var(--bg); color:var(--text); width:36px; height:36px;
+    border-radius:50%; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  .tabs{
+    display:flex; position:sticky; top:57px; z-index:19; background:var(--bg);
+    border-bottom:1px solid var(--border); padding:0 8px;
+  }
+  .tab-btn{
+    flex:1; padding:12px 0; text-align:center; background:none; border:none; color:var(--sub);
+    font-size:15px; font-weight:600; border-bottom:3px solid transparent; cursor:pointer;
+  }
+  .tab-btn.active{ color:var(--accent); border-bottom-color:var(--accent);}
+  main{padding:14px 14px 20px;}
+  .view{display:none;}
+  .view.active{display:block;}
+
+  .card{
+    background:var(--card); border-radius:14px; padding:16px; margin-bottom:14px;
+    box-shadow:var(--shadow); border:1px solid var(--border);
+  }
+  .card h2{font-size:15px; margin:0 0 12px; color:var(--sub); font-weight:600;}
+
+  .empty{
+    text-align:center; color:var(--sub); padding:40px 10px; font-size:14px;
+  }
+
+  .record-item{
+    display:flex; align-items:center; gap:12px; padding:14px 4px;
+    border-bottom:1px solid var(--border);
+  }
+  .record-item:last-child{border-bottom:none;}
+  .rec-badge{
+    width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    font-size:20px; flex-shrink:0; color:#fff;
+  }
+  .rec-badge.walk{background:var(--walk);}
+  .rec-badge.outbike{background:var(--outbike);}
+  .rec-badge.inbike{background:var(--inbike);}
+  .rec-badge.muscle{background:var(--muscle);}
+  .rec-badge.tennis{background:var(--tennis);}
+  .rec-badge.other{background:var(--other);}
+  .rec-main{flex:1; min-width:0;}
+  .rec-top{display:flex; justify-content:space-between; align-items:baseline; gap:8px;}
+  .rec-type{font-weight:700; font-size:15px;}
+  .rec-date{font-size:12px; color:var(--sub); white-space:nowrap;}
+  .rec-duration{font-size:13px; color:var(--accent); font-weight:600; margin-top:2px;}
+  .rec-memo{font-size:13px; color:var(--sub); margin-top:4px; word-break:break-word;}
+  .rec-actions{display:flex; gap:4px; flex-shrink:0;}
+  .icon-btn{
+    border:none; background:none; font-size:18px; padding:8px; cursor:pointer; color:var(--sub); border-radius:8px;
+  }
+  .icon-btn:active{background:var(--bg);}
+
+  .fab{
+    position:fixed; right:20px; bottom:24px; width:58px; height:58px; border-radius:50%;
+    background:var(--accent); color:#fff; border:none; font-size:28px; box-shadow:0 4px 14px rgba(0,0,0,0.25);
+    cursor:pointer; z-index:25; display:flex; align-items:center; justify-content:center; line-height:0;
+  }
+  .fab:active{background:var(--accent-dark);}
+
+  .sheet-overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:40; display:none;
+  }
+  .sheet-overlay.show{display:block;}
+  .sheet{
+    position:fixed; left:0; right:0; bottom:-100%; background:var(--card); z-index:41;
+    border-radius:20px 20px 0 0; padding:20px 20px calc(24px + env(safe-area-inset-bottom));
+    transition:bottom 0.28s ease; max-height:85vh; overflow-y:auto;
+  }
+  .sheet.show{bottom:0;}
+  .sheet-handle{width:40px; height:5px; background:var(--border); border-radius:3px; margin:0 auto 16px;}
+  .sheet h3{margin:0 0 16px; font-size:17px;}
+  .form-group{margin-bottom:16px;}
+  .form-group label{display:block; font-size:13px; color:var(--sub); margin-bottom:6px; font-weight:600;}
+  .form-group input[type="date"], .form-group textarea{
+    width:100%; padding:12px 14px; border-radius:10px; border:1px solid var(--border);
+    background:var(--bg); color:var(--text); font-size:16px; font-family:inherit;
+  }
+  .form-group textarea{resize:vertical; min-height:60px;}
+  .chip-group{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{
+    padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:var(--bg);
+    color:var(--text); font-size:14px; cursor:pointer; font-weight:600;
+  }
+  .chip.selected{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .sheet-buttons{display:flex; gap:10px; margin-top:20px;}
+  .btn{
+    flex:1; padding:14px; border-radius:12px; border:none; font-size:16px; font-weight:700; cursor:pointer;
+  }
+  .btn-primary{background:var(--accent); color:#fff;}
+  .btn-primary:active{background:var(--accent-dark);}
+  .btn-secondary{background:var(--bg); color:var(--text); border:1px solid var(--border);}
+
+  .confirm-overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:50; display:none;
+    align-items:center; justify-content:center; padding:24px;
+  }
+  .confirm-overlay.show{display:flex;}
+  .confirm-box{background:var(--card); border-radius:16px; padding:22px; max-width:320px; width:100%; text-align:center;}
+  .confirm-box p{font-size:15px; margin:0 0 18px;}
+  .confirm-buttons{display:flex; gap:10px;}
+  .btn-danger{background:var(--danger); color:#fff;}
+
+  .period-selectors{display:flex; gap:10px; margin-bottom:14px;}
+  .period-selectors select{
+    flex:1; padding:12px; border-radius:10px; border:1px solid var(--border); background:var(--bg);
+    color:var(--text); font-size:15px; font-weight:600;
+  }
+  .summary-table{width:100%; border-collapse:collapse; font-size:14px;}
+  .summary-table td{padding:10px 4px; border-bottom:1px solid var(--border);}
+  .summary-table tr:last-child td{border-bottom:none;}
+  .summary-table .type-cell{display:flex; align-items:center; gap:8px; font-weight:600;}
+  .dot{width:10px; height:10px; border-radius:50%; flex-shrink:0;}
+  .dot.walk{background:var(--walk);} .dot.outbike{background:var(--outbike);}
+  .dot.inbike{background:var(--inbike);} .dot.muscle{background:var(--muscle);}
+  .dot.tennis{background:var(--tennis);} .dot.other{background:var(--other);}
+  .val-cell{text-align:right; color:var(--sub);}
+  .total-row td{font-weight:700; color:var(--text); border-top:2px solid var(--border);}
+  .chart-wrap{position:relative; height:220px; margin-top:6px;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏃 運動履歴</h1>
+  <button class="theme-btn" id="themeToggle">🌙</button>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" data-view="record">記録</button>
+  <button class="tab-btn" data-view="dashboard">ダッシュボード</button>
+</div>
+
+<main>
+  <!-- 記録タブ -->
+  <div class="view active" id="view-record">
+    <div class="card" id="recordListCard">
+      <h2>運動記録一覧</h2>
+      <div id="recordList"></div>
+    </div>
+  </div>
+
+  <!-- ダッシュボードタブ -->
+  <div class="view" id="view-dashboard">
+    <div class="card">
+      <h2>期間選択</h2>
+      <div class="period-selectors">
+        <select id="yearSelect"></select>
+        <select id="monthSelect"></select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>月間合計（種目別）</h2>
+      <table class="summary-table" id="monthTable"></table>
+      <div class="chart-wrap"><canvas id="monthChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2>年間合計（種目別）</h2>
+      <table class="summary-table" id="yearTable"></table>
+      <div class="chart-wrap"><canvas id="yearChart"></canvas></div>
+    </div>
+  </div>
+</main>
+
+<button class="fab" id="addBtn">＋</button>
+
+<!-- 入力シート -->
+<div class="sheet-overlay" id="sheetOverlay"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-handle"></div>
+  <h3 id="sheetTitle">運動記録を追加</h3>
+  <input type="hidden" id="editId">
+
+  <div class="form-group">
+    <label>日付</label>
+    <input type="date" id="inputDate">
+  </div>
+
+  <div class="form-group">
+    <label>運動内容</label>
+    <div class="chip-group" id="typeChips">
+      <div class="chip" data-value="ウォーキング">ウォーキング</div>
+      <div class="chip" data-value="屋外自転車">屋外自転車</div>
+      <div class="chip" data-value="屋内自転車">屋内自転車</div>
+      <div class="chip" data-value="筋トレ">筋トレ</div>
+      <div class="chip" data-value="テニス">テニス</div>
+      <div class="chip" data-value="その他">その他</div>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>運動時間</label>
+    <div class="chip-group" id="durationChips">
+      <div class="chip" data-value="30">30分</div>
+      <div class="chip" data-value="60">60分</div>
+      <div class="chip" data-value="90">90分</div>
+      <div class="chip" data-value="120">120分</div>
+      <div class="chip" data-value="150">150分</div>
+      <div class="chip" data-value="180">180分</div>
+      <div class="chip" data-value="210">210分</div>
+      <div class="chip" data-value="240">240分</div>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>メモ</label>
+    <textarea id="inputMemo" placeholder="任意"></textarea>
+  </div>
+
+  <div class="sheet-buttons">
+    <button class="btn btn-secondary" id="cancelBtn">キャンセル</button>
+    <button class="btn btn-primary" id="saveBtn">保存</button>
+  </div>
+</div>
+
+<!-- 削除確認 -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <p>この記録を削除しますか？</p>
+    <div class="confirm-buttons">
+      <button class="btn btn-secondary" id="confirmCancel">キャンセル</button>
+      <button class="btn btn-danger" id="confirmDelete">削除</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'exerciseRecords';
+const TYPE_INFO = {
+  'ウォーキング': {icon:'🚶', cls:'walk'},
+  '屋外自転車': {icon:'🚴', cls:'outbike'},
+  '屋内自転車': {icon:'🚲', cls:'inbike'},
+  '筋トレ': {icon:'💪', cls:'muscle'},
+  'テニス': {icon:'🎾', cls:'tennis'},
+  'その他': {icon:'🏃', cls:'other'}
+};
+const TYPE_ORDER = ['ウォーキング','屋外自転車','屋内自転車','筋トレ','テニス','その他'];
+
+let records = [];
+let editingId = null;
+let deleteTargetId = null;
+let monthChartInstance = null;
+let yearChartInstance = null;
+
+function loadRecords(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    records = raw ? JSON.parse(raw) : [];
+  }catch(e){ records = []; }
+}
+function saveRecords(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+}
+
+function todayStr(){
+  const d = new Date();
+  const tz = d.getTimezoneOffset() * 60000;
+  return new Date(d - tz).toISOString().slice(0,10);
+}
+
+function formatDateJP(dateStr){
+  const [y,m,d] = dateStr.split('-');
+  const dt = new Date(dateStr);
+  const week = ['日','月','火','水','木','金','土'][dt.getDay()];
+  return `${parseInt(m)}/${parseInt(d)}(${week})`;
+}
+
+/* ---------- タブ切り替え ---------- */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+    if(btn.dataset.view === 'dashboard') renderDashboard();
+  });
+});
+
+/* ---------- テーマ ---------- */
+const themeToggle = document.getElementById('themeToggle');
+function applyTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  themeToggle.textContent = theme === 'dark' ? '☀️' : '🌙';
+  localStorage.setItem('exerciseTheme', theme);
+}
+applyTheme(localStorage.getItem('exerciseTheme') || 'light');
+themeToggle.addEventListener('click', ()=>{
+  const cur = document.documentElement.getAttribute('data-theme');
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+});
+
+/* ---------- 記録一覧描画 ---------- */
+function renderRecordList(){
+  const container = document.getElementById('recordList');
+  if(records.length === 0){
+    container.innerHTML = '<div class="empty">まだ記録がありません。<br>右下の＋ボタンから追加しましょう。</div>';
+    return;
+  }
+  const sorted = [...records].sort((a,b)=> b.date.localeCompare(a.date) || b.id - a.id);
+  container.innerHTML = sorted.map(r=>{
+    const info = TYPE_INFO[r.type] || {icon:'❓', cls:''};
+    return `
+      <div class="record-item">
+        <div class="rec-badge ${info.cls}">${info.icon}</div>
+        <div class="rec-main">
+          <div class="rec-top">
+            <span class="rec-type">${r.type}</span>
+            <span class="rec-date">${formatDateJP(r.date)}</span>
+          </div>
+          <div class="rec-duration">${r.duration}分</div>
+          ${r.memo ? `<div class="rec-memo">${escapeHtml(r.memo)}</div>` : ''}
+        </div>
+        <div class="rec-actions">
+          <button class="icon-btn" onclick="openEdit(${r.id})">✏️</button>
+          <button class="icon-btn" onclick="openDeleteConfirm(${r.id})">🗑️</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+/* ---------- 入力シート ---------- */
+const sheetOverlay = document.getElementById('sheetOverlay');
+const sheet = document.getElementById('sheet');
+const addBtn = document.getElementById('addBtn');
+const cancelBtn = document.getElementById('cancelBtn');
+const saveBtn = document.getElementById('saveBtn');
+
+function openSheet(){
+  sheetOverlay.classList.add('show');
+  sheet.classList.add('show');
+}
+function closeSheet(){
+  sheetOverlay.classList.remove('show');
+  sheet.classList.remove('show');
+}
+function resetForm(){
+  editingId = null;
+  document.getElementById('sheetTitle').textContent = '運動記録を追加';
+  document.getElementById('inputDate').value = todayStr();
+  document.getElementById('inputMemo').value = '';
+  document.querySelectorAll('#typeChips .chip').forEach(c=>c.classList.remove('selected'));
+  document.querySelectorAll('#durationChips .chip').forEach(c=>c.classList.remove('selected'));
+}
+
+addBtn.addEventListener('click', ()=>{
+  resetForm();
+  openSheet();
+});
+cancelBtn.addEventListener('click', closeSheet);
+sheetOverlay.addEventListener('click', closeSheet);
+
+document.querySelectorAll('#typeChips .chip').forEach(chip=>{
+  chip.addEventListener('click', ()=>{
+    document.querySelectorAll('#typeChips .chip').forEach(c=>c.classList.remove('selected'));
+    chip.classList.add('selected');
+  });
+});
+document.querySelectorAll('#durationChips .chip').forEach(chip=>{
+  chip.addEventListener('click', ()=>{
+    document.querySelectorAll('#durationChips .chip').forEach(c=>c.classList.remove('selected'));
+    chip.classList.add('selected');
+  });
+});
+
+function openEdit(id){
+  const r = records.find(x=>x.id === id);
+  if(!r) return;
+  editingId = id;
+  document.getElementById('sheetTitle').textContent = '運動記録を編集';
+  document.getElementById('inputDate').value = r.date;
+  document.getElementById('inputMemo').value = r.memo || '';
+  document.querySelectorAll('#typeChips .chip').forEach(c=>{
+    c.classList.toggle('selected', c.dataset.value === r.type);
+  });
+  document.querySelectorAll('#durationChips .chip').forEach(c=>{
+    c.classList.toggle('selected', c.dataset.value === String(r.duration));
+  });
+  openSheet();
+}
+
+saveBtn.addEventListener('click', ()=>{
+  const date = document.getElementById('inputDate').value;
+  const typeChip = document.querySelector('#typeChips .chip.selected');
+  const durationChip = document.querySelector('#durationChips .chip.selected');
+  const memo = document.getElementById('inputMemo').value.trim();
+
+  if(!date){ alert('日付を選択してください'); return; }
+  if(!typeChip){ alert('運動内容を選択してください'); return; }
+  if(!durationChip){ alert('運動時間を選択してください'); return; }
+
+  const type = typeChip.dataset.value;
+  const duration = parseInt(durationChip.dataset.value, 10);
+
+  if(editingId){
+    const r = records.find(x=>x.id === editingId);
+    r.date = date; r.type = type; r.duration = duration; r.memo = memo;
+  }else{
+    records.push({ id: Date.now(), date, type, duration, memo });
+  }
+  saveRecords();
+  renderRecordList();
+  closeSheet();
+});
+
+/* ---------- 削除確認 ---------- */
+const confirmOverlay = document.getElementById('confirmOverlay');
+function openDeleteConfirm(id){
+  deleteTargetId = id;
+  confirmOverlay.classList.add('show');
+}
+document.getElementById('confirmCancel').addEventListener('click', ()=>{
+  confirmOverlay.classList.remove('show');
+  deleteTargetId = null;
+});
+document.getElementById('confirmDelete').addEventListener('click', ()=>{
+  records = records.filter(r=>r.id !== deleteTargetId);
+  saveRecords();
+  renderRecordList();
+  renderDashboard();
+  confirmOverlay.classList.remove('show');
+  deleteTargetId = null;
+});
+
+/* ---------- ダッシュボード ---------- */
+function populatePeriodSelectors(){
+  const yearSelect = document.getElementById('yearSelect');
+  const monthSelect = document.getElementById('monthSelect');
+
+  const years = new Set(records.map(r=> r.date.slice(0,4)));
+  const thisYear = new Date().getFullYear();
+  years.add(String(thisYear));
+  const sortedYears = [...years].sort((a,b)=> b - a);
+
+  const prevYear = yearSelect.value;
+  yearSelect.innerHTML = sortedYears.map(y=>`<option value="${y}">${y}年</option>`).join('');
+  yearSelect.value = prevYear && sortedYears.includes(prevYear) ? prevYear : String(thisYear);
+
+  if(monthSelect.options.length === 0){
+    monthSelect.innerHTML = Array.from({length:12}, (_,i)=> i+1)
+      .map(m=>`<option value="${m}">${m}月</option>`).join('');
+    monthSelect.value = String(new Date().getMonth()+1);
+  }
+}
+
+function computeTotals(filterFn){
+  const totals = {};
+  const dateSets = {};
+  TYPE_ORDER.forEach(t=>{ totals[t] = 0; dateSets[t] = new Set(); });
+  const allDates = new Set();
+  records.filter(filterFn).forEach(r=>{
+    totals[r.type] = (totals[r.type] || 0) + r.duration;
+    if(!dateSets[r.type]) dateSets[r.type] = new Set();
+    dateSets[r.type].add(r.date);
+    allDates.add(r.date);
+  });
+  const days = {};
+  TYPE_ORDER.forEach(t=> days[t] = dateSets[t].size);
+  return { totals, days, totalDays: allDates.size };
+}
+
+function renderTable(tableEl, data){
+  const { totals, days, totalDays } = data;
+  const rows = TYPE_ORDER.map(t=>{
+    const info = TYPE_INFO[t];
+    const mins = totals[t] || 0;
+    const d = days[t] || 0;
+    return `<tr>
+      <td class="type-cell"><span class="dot ${info.cls}"></span>${t}</td>
+      <td class="val-cell">${d}日</td>
+      <td class="val-cell">${mins}分</td>
+    </tr>`;
+  }).join('');
+  const total = Object.values(totals).reduce((a,b)=>a+b,0);
+  tableEl.innerHTML = rows + `<tr class="total-row"><td>合計</td><td class="val-cell">${totalDays}日</td><td class="val-cell">${total}分</td></tr>`;
+}
+
+function renderChart(canvasId, totals, existingInstance){
+  const ctx = document.getElementById(canvasId).getContext('2d');
+  const colors = TYPE_ORDER.map(t=>{
+    const cls = TYPE_INFO[t].cls;
+    return getComputedStyle(document.documentElement).getPropertyValue('--'+cls).trim();
+  });
+  if(existingInstance) existingInstance.destroy();
+  return new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: TYPE_ORDER,
+      datasets: [{
+        data: TYPE_ORDER.map(t=> totals[t] || 0),
+        backgroundColor: colors,
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display:false } },
+      scales: {
+        y: { beginAtZero:true, ticks:{ color: getComputedStyle(document.documentElement).getPropertyValue('--sub') } },
+        x: { ticks:{ color: getComputedStyle(document.documentElement).getPropertyValue('--sub'), font:{size:11} } }
+      }
+    }
+  });
+}
+
+function renderDashboard(){
+  populatePeriodSelectors();
+  const year = document.getElementById('yearSelect').value;
+  const month = document.getElementById('monthSelect').value.padStart(2,'0');
+
+  const monthData = computeTotals(r => r.date.slice(0,4) === year && r.date.slice(5,7) === month);
+  const yearData = computeTotals(r => r.date.slice(0,4) === year);
+
+  renderTable(document.getElementById('monthTable'), monthData);
+  renderTable(document.getElementById('yearTable'), yearData);
+
+  monthChartInstance = renderChart('monthChart', monthData.totals, monthChartInstance);
+  yearChartInstance = renderChart('yearChart', yearData.totals, yearChartInstance);
+}
+
+document.getElementById('yearSelect').addEventListener('change', renderDashboard);
+document.getElementById('monthSelect').addEventListener('change', renderDashboard);
+
+/* ---------- 初期化 ---------- */
+loadRecords();
+renderRecordList();
+</script>
+</body>
+</html>
